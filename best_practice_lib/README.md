@@ -1,1 +1,8 @@
 - This project demonstrate the best practice for using cmake
+- A big picture:
+  - Each cmake run create a build tree, which has a top level CMakeLists.txt file
+  - Inside this build tree, each `project` command create a individual package
+    - Each project has it's own specific variables and build settings
+    - Targets are visible inside the whole build tree, across different projects
+    - It's not common to have multiple projects inside one build tree, which will cause conflicts. For example, different project use find_package to find the same pacakge with different versions. Since inside the same build tree, there will be only one version for one specific package, this will cause conflicts.
+    - Each project is supposed to be able to be built individually
