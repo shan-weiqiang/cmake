@@ -25,8 +25,8 @@ else()
 endif()
 
 list_imported_targets()
-# Package name, component name are related to the config file name
-# This will import component Caculator and it's dependent components
+# The package name identifies bpConfig.cmake, which handles the component name.
+# This will import the targets for Computer and its dependencies
 # Also the version number 2.1.0 will also be check to decides whether
 # the actual version meets the version specified here
 find_package(bp 2.1.0 EXACT COMPONENTS Computer)

@@ -13,16 +13,15 @@ target_include_directories(json
 
 install(
     TARGETS json
-    # Make json inside one individual export, since it might be used in different
-    # components(exports)
+    # A separate export set lets bp load the json target for multiple components.
     EXPORT JSON
     COMPONENT JSON
     )
 
 install(
     EXPORT JSON
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}/Json
-    FILE JsonConfig.cmake
+    DESTINATION "${bp_config_dir}/${bp_exports_subdir}"
+    FILE JsonTargets.cmake
     NAMESPACE nlohmann::
     COMPONENT JSON
 )

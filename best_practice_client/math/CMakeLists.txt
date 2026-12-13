@@ -25,7 +25,7 @@ else()
 endif()
 
 list_imported_targets()
-# Package name, component name are related to the config file name
+# The package name identifies bpConfig.cmake, which handles the component name.
 # This will import all targets inside Math component: Math::multi, Math::divide
 find_package(bp REQUIRED COMPONENTS Math) 
 list_imported_targets()

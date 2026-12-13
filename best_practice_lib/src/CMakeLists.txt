@@ -10,47 +10,45 @@ add_subdirectory(computer)
 
 # Install MULTI_COMP_MATH export. Note that MULTI_COMP_MATH is a multi target export
 # divide also use this export name, cmake will group these two targets into
-# one *.cmake config file. Here we need to clarify COMPONENT(s) in cmake.
-# It appears in two places: 
-# 1. In the install(...) command. COMPONNET works like a label to group different
+# one export set. CMake generates its main import file and per-configuration fragments.
+# COMPONENT appears in two places:
+# 1. In the install(...) command. COMPONENT works like a label to group different
 #   install sets. When installing, user can specify which components to install
 #   like: cmake --install build --component MATH, in which every install content
 #   that are belong to MATH will be installed. If not specified, all components
 #   will be installed.
-# 2. In find_package(...) command. COMPONENTS is used to locate one or more specific
-#   <name>Config.cmake config file in one package. This specific config file
-#   is generated for every export by cmake, thus it corresponds to an export.
-#   How the components are to be found and the behavior is implemented manually
+# 2. In find_package(...) command. COMPONENTS lists the features requested from
+#   the package. In Config mode, CMake finds <pkg_name>Config.cmake and passes
+#   the requested names to it. How the package handles each component is defined
 #   in the Config.cmake.in file by developer. This file will be write into the package
 #   as <pkg_name>Config.cmake, where <pkg_name> is the name that should pass to
-#   find_package command. Inside this file any number of `component`, aka export are
-#   managed and their *.cmake file is included, conditionally based on the COMPONENTS 
-#   parameter in find_package command. 
+#   find_package command. Inside this file any number of components can be
+#   handled according to the COMPONENTS parameter. The package can include the
+#   generated files for whichever export sets each component needs.
 
 # Summary:
 # 1. COMPONENT in install command is just a label to group different install content
-# 2. COMPONENTS in find_package is used to specify exports inside one package
+# 2. COMPONENTS in find_package is used to request features defined by the package
 # 3. One export can contain multiple targets
-# 4. Package structure is as follow: pkg --> components --> targets
-#   pkg: manually managed in <pkg>Config.cmake file, which normally is generated through
-#       Config.cmake.in using configure_package_config_file macro
-#   components: correspond to export in cmake, <cmp>Config.cmake file will be generated
-#       automatically by cmake
-#   targets: will be imported inside <cmp>Config.cmake file
+# 4. Package -> component -> export set -> targets (Math branch shown)
+#    bp (package)
+#    └── Math (component)
+#        └── MULTI_COMP_MATH (export set)
+#            ├── Math::multi  (imported target)
+#            └── Math::divide (imported target)
+#
+#    The developer defines the package and its components in Config.cmake.in.
+#    A component can load multiple export sets, and components can share a set.
+#    The developer groups targets with install(TARGETS ... EXPORT ...).
+#    CMake generates the targets file and its per-configuration fragments with
+#    install(EXPORT ...). Including the main targets file imports the entire set.
 
 # MULTI_COMP_MATH is installed here since multi and divide target both belongs to it
 install(EXPORT MULTI_COMP_MATH
-    # ${CMAKE_INSTALL_LIBDIR}/${PROJECT_NAME}/cmake/Math will produce something like
-    # <install>/lib/cmake/<pkg>/<component>, this corresponds to
-    # pkg --> components --> targets hierarchy
-    # Note by specifying the export path, cmake will automatically generate
-    # the script to locate the position of the target using relative path
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}/Math
-    # This determines the name used in COMPONENTS parameter in find_package
-    # for example: find_pakcage(<pkg name> <VERSION> REQUIRED COMPONENTS Math)
-    # Here the pattern is: <component_NAME>Config.cmake. COMPONENTS are directly
-    # related with *Config.cmake and EXPORT, they have 1-1-1 mapping relationship.
-    FILE MathConfig.cmake
+    # The developer chooses the export location. bpConfig.cmake includes the
+    # same relative path. Keeping exports together lets components share them.
+    DESTINATION "${bp_config_dir}/${bp_exports_subdir}"
+    FILE MathTargets.cmake
     # This determines the namespace used by consumers of targets that are inside
     # this export, for example we have divide and multi targets, they can be used
     # as Math::divide and Math::multi. Note even though this namespace is unrelated
@@ -59,20 +57,15 @@ install(EXPORT MULTI_COMP_MATH
     # project can both use add_subdirectory(...) and find_pakcage(...) to use this
     # pakcage without need to change the target names.
 
-    # Besides, the target name after the NAMESPACE is ALWAYS the same both for build time
+    # Besides, the target name after the NAMESPACE is by default the same both for build time
     # and for at the user side. For example Math::divide, the 'divide' target name
     # is decided when using command add_library(..), this name is used across build
     # AND end usage. At the end usage, the user should use it with NAMESPACE prefixed:
-    # aka: Math::divide. Target name once declared can not be changed in the whole 
-    # life cycle.
+    # aka: Math::divide. Use the EXPORT_NAME target property to override the exported name.
     NAMESPACE Math::
-    # This determines which install group these export files belongs to. It can
-    # be specified in install command like: cmake --install build --component MATH
-    # Note that export and it's containing targets can have different COMPONENT, which
-    # means that targets and export can be installed individually without influencing
-    # each other. Different target inside one export can also belong to different COMPONENT.
-    # If target in one export and the export itself each have different COMPONENT
-    # then they can be installed individually.
+    # COMPONENT labels this install rule. --component MATH installs the export
+    # files. Separate install rules place the libraries in MULTI and DIVIDE.
+    # The generated export references both libraries, so consumers need both.
     COMPONENT MATH
 )
 
@@ -91,9 +84,9 @@ write_basic_package_version_file(
 configure_package_config_file(
     Config.cmake.in 
     bpConfig.cmake
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
-    # Those are macros that will be generated for us to manage components
-    # Since we manage our components by ourself, those we do not need anymore
+    INSTALL_DESTINATION "${bp_config_dir}"
+    # Those are macros that will be generated for us for path and required-component checks
+    # Since the template does its own checks, those we do not need anymore
     NO_SET_AND_CHECK_MACRO
     NO_CHECK_REQUIRED_COMPONENTS_MACRO)
 
@@ -103,7 +96,7 @@ install(
     FILES 
         ${CMAKE_CURRENT_BINARY_DIR}/bpConfig.cmake 
         ${CMAKE_CURRENT_BINARY_DIR}/bpConfigVersion.cmake
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+    DESTINATION "${bp_config_dir}"
     COMPONENT PKG
     )
 

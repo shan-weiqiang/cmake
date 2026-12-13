@@ -27,6 +27,9 @@ endif()
 include(BpHelpers)
 
 include(GNUInstallDirs)
+set(bp_config_dir "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}")
+# Relative to bpConfig.cmake so the installed package can be moved.
+set(bp_exports_subdir "exports")
 
 # Just "use if available" recommandation
 set(CMAKE_CXX_STANDARD 14)

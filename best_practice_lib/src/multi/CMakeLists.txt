@@ -32,9 +32,9 @@ target_include_directories(multi
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/include> 
     PUBLIC $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
-# Install multi target. Note that MULTI_COMP_MATH is a multi component export
-# divide also use this export name, cmake will group these two components into
-# one *.cmake config file. 
+# Install multi target. Note that MULTI_COMP_MATH is a multi-target export set
+# divide also use this export name, cmake will group these two targets into
+# one export set.
 install(TARGETS multi
     EXPORT   MULTI_COMP_MATH
     # Here MUST use GNUInstallDirs variable CMAKE_INSTALL_LIBDIR to specify install

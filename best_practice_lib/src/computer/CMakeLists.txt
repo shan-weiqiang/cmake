@@ -29,7 +29,7 @@ install(
 
 install(
     EXPORT EXE_EXPORT 
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}/Computer 
+    DESTINATION "${bp_config_dir}/${bp_exports_subdir}"
     NAMESPACE Math:: 
-    FILE ComputerConfig.cmake
+    FILE ComputerTargets.cmake
 )
